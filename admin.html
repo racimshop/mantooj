@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - تعديل المنتجات</title>
+    <style>
+        :root { --p: #0f172a; --g: #10b981; --r: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 700px; margin: auto; margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid #eee; border-radius: 10px; box-sizing: border-box; }
+        .btn { background: var(--p); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        
+        /* ستايل لاليست تاع المنتجات */
+        .p-item { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; padding: 10px 0; }
+        .p-item img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; }
+        .p-info { flex-grow: 1; margin-right: 15px; text-align: right; }
+        .btn-edit { background: #3b82f6; color: white; margin-left: 5px; }
+        .btn-del { background: var(--r); color: white; }
+        
+        /* مودال التعديل */
+        .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:100; align-items:center; justify-content:center; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>➕ إضافة منتج جديد</h2>
+        <button class="btn" style="background:var(--g)" onclick="document.getElementById('addForm').style.display='block'">إضافة موديل جديد</button>
+        
+        <div id="addForm" style="display:none; margin-top:20px;">
+            <input type="text" id="pName" placeholder="اسم الموديل">
+            <input type="number" id="pPrice" placeholder="السعر">
+            <input type="number" id="pPack" placeholder="عدد حبات الكرطونة (مثلا 6)">
+            <input type="file" id="pImg" accept="image/*">
+            <button class="btn" onclick="saveNew()">حفظ المنتج</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🛠️ إدارة المنتجات الحالية</h2>
+        <div id="pList"></div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="card" style="width:90%">
+            <h3>تعديل المنتج</h3>
+            <input type="text" id="editName">
+            <input type="number" id="editPrice">
+            <input type="number" id="editPack">
+            <div style="display:flex; gap:10px;">
+                <button class="btn" style="flex:1" onclick="closeEdit()">إلغاء</button>
+                <button class="btn" style="flex:1; background:var(--g)" onclick="applyEdit()">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db = [], editIdx = null;
+
+        function loadProducts() {
+            db = JSON.parse(localStorage.getItem('ach_db')) || [];
+            const list = document.getElementById('pList');
+            list.innerHTML = db.map((p, i) => `
+                <div class="p-item">
+                    <img src="${p.img}">
+                    <div class="p-info">
+                        <b>${p.name}</b><br>
+                        <small>${p.price} دج | سيري: ${p.pack}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-edit" onclick="openEdit(${i})">تعديل</button>
+                        <button class="btn btn-del" onclick="deleteP(${i})">حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // حذف منتج
+        function deleteP(i) {
+            if(confirm("يا رسيم، راك سير حاب تمحي هاد الموديل؟")) {
+                db.splice(i, 1);
+                localStorage.setItem('ach_db', JSON.stringify(db));
+                loadProducts();
+            }
+        }
+
+        // فتح التعديل
+        function openEdit(i) {
+            editIdx = i;
+            const p = db[i];
+            document.getElementById('editName').value = p.name;
+            document.getElementById('editPrice').value = p.price;
+            document.getElementById('editPack').value = p.pack;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeEdit() { document.getElementById('editModal').style.display = 'none'; }
+
+        // تطبيق التعديل
+        function applyEdit() {
+            db[editIdx].name = document.getElementById('editName').value;
+            db[editIdx].price = document.getElementById('editPrice').value;
+            db[editIdx].pack = document.getElementById('editPack').value;
+            
+            localStorage.setItem('ach_db', JSON.stringify(db));
+            closeEdit();
+            loadProducts();
+            alert("تم التعديل بنجاح ✅");
+        }
+
+        // إضافة منتج جديد (دالة مبسطة)
+        let imgStr = "";
+        document.getElementById('pImg').onchange = function(e) {
+            let rd = new FileReader();
+            rd.onload = (ev) => imgStr = ev.target.result;
+            rd.readAsDataURL(e.target.files[0]);
+        };
+
+        function saveNew() {
+            const name = document.getElementById('pName').value;
+            const price = document.getElementById('pPrice').value;
+            const pack = document.getElementById('pPack').value;
+            if(!name || !imgStr) return alert("عمر المعلومات!");
+            
+            db.push({ name, price, pack, img: imgStr, colors: ["أسود", "أبيض"], sizes: ["40", "41", "42", "43"] });
+            localStorage.setItem('ach_db', JSON.stringify(db));
+            location.reload();
+        }
+
+        loadProducts();
+    </script>
+</body>
+</html>

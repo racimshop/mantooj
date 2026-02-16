@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mantooj Bladi | جملة الجزائر</title>
+    <style>
+        :root { --p: #1e293b; --g: #059669; --bg: #f1f5f9; --r: #e11d48; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); padding-bottom: 90px; }
+        header { background: var(--p); color: white; padding: 20px; text-align: center; font-size: 22px; font-weight: bold; border-bottom: 4px solid var(--g); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 12px; }
+        .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; cursor: pointer; border: 1px solid #ddd; }
+        .card img { width: 100%; height: 160px; object-fit: cover; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 10px; }
+        .m-box { background: white; border-radius: 20px; width: 100%; max-width: 420px; padding: 15px; max-height: 90vh; overflow-y: auto; text-align: center; position: relative; }
+        .ctrl-row { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #eee; }
+        .btn-s { width: 35px; height: 35px; border: none; background: #e2e8f0; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 18px; }
+        .btn-main { background: var(--g); color: white; border: none; width: 100%; padding: 15px; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+        .cart-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--p); color: white; padding: 12px 25px; border-radius: 50px; display: none; gap: 20px; align-items: center; z-index: 999; box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+        #status-box { margin-top: 15px; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; }
+        .need-more { background: #fff1f2; color: var(--r); border: 1px solid #fecdd3; }
+        .success { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    </style>
+</head>
+<body>
+
+    <header>🇩🇿 MANTOOJO BLADI</header>
+    <div class="grid" id="pGrid"></div>
+
+    <div class="cart-bar" id="cartBar">
+        <span>🛒 السلة: <b id="cCount">0</b></span>
+        <button onclick="location.href='checkout.html'" style="background:var(--g); border:none; color:white; padding:8px 15px; border-radius:20px; font-weight:bold; cursor:pointer;">تأكيد الطلب</button>
+    </div>
+
+    <div id="pMod" class="modal">
+        <div class="m-box">
+            <img id="mImg" style="width:100%; height:160px; object-fit:cover; border-radius:12px;">
+            <h2 id="mTitle" style="margin:10px 0;"></h2>
+            <p style="color:#666; font-size:14px;">(نظام الجملة: الكرطونة فيها <b id="mPackVal" style="color:var(--p)"></b> حبة)</p>
+            
+            <div class="ctrl-row">
+                <span>اللون:</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button class="btn-s" onclick="stepC(-1)">-</button>
+                    <b id="curC"></b>
+                    <button class="btn-s" onclick="stepC(1)">+</button>
+                </div>
+            </div>
+
+            <div id="sizePicker" style="margin:15px 0;"></div>
+
+            <div id="status-box" class="need-more">
+                المجموع الحالي: <span id="currentTotal">0</span> حبة
+                <br>
+                <small id="statusMsg">يجب ملء الكرطونة كاملة</small>
+            </div>
+
+            <button id="addBtn" class="btn-main" onclick="addToCart()" disabled style="opacity: 0.5; cursor: not-allowed;">
+                أغلق الكرطونة للإضافة ⚠️
+            </button>
+            <button onclick="closeM()" style="margin-top:10px; border:none; background:none; color:red; cursor:pointer;">إلغاء</button>
+        </div>
+    </div>
+
+    <script>
+        let db = [], cart = [], cur = null, ci = 0, customSizes = {}, packSize = 0;
+
+        window.onload = () => {
+            db = JSON.parse(localStorage.getItem('ach_db')) || [];
+            document.getElementById('pGrid').innerHTML = db.map(p => `
+                <div class="card" onclick='openM(${JSON.stringify(p)})'>
+                    <img src="${p.img}">
+                    <div style="padding:10px;">
+                        <h3 style="margin:5px 0; font-size:16px;">${p.name}</h3>
+                        <b style="color:var(--g)">${p.price} دج</b>
+                        <p style="font-size:11px; color:#777; margin:5px 0;">السيري: ${p.pack} حبة</p>
+                    </div>
+                </div>
+            `).join('');
+            cart = JSON.parse(localStorage.getItem('temp_cart')) || [];
+            updateUI();
+        };
+
+        function openM(p) {
+            cur = p; ci = 0; customSizes = {};
+            packSize = parseInt(p.pack);
+            p.sizes.forEach(s => customSizes[s] = 0);
+            document.getElementById('mTitle').innerText = p.name;
+            document.getElementById('mImg').src = p.img;
+            document.getElementById('mPackVal').innerText = packSize;
+            renderSizes();
+            updateStepC();
+            checkLogic();
+            document.getElementById('pMod').style.display = 'flex';
+        }
+
+        function renderSizes() {
+            document.getElementById('sizePicker').innerHTML = cur.sizes.map(s => `
+                <div class="ctrl-row">
+                    <span>مقاس <b>${s}</b></span>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <button class="btn-s" onclick="updSz('${s}',-1)">-</button>
+                        <b id="q-${s}" style="min-width:20px;">0</b>
+                        <button class="btn-s" style="background:var(--g); color:white;" onclick="updSz('${s}',1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updSz(s, d) {
+            customSizes[s] = Math.max(0, customSizes[s] + d);
+            document.getElementById('q-'+s).innerText = customSizes[s];
+            checkLogic();
+        }
+
+        function checkLogic() {
+            let total = Object.values(customSizes).reduce((a,b)=>a+b, 0);
+            document.getElementById('currentTotal').innerText = total;
+            
+            const btn = document.getElementById('addBtn');
+            const box = document.getElementById('status-box');
+            const msg = document.getElementById('statusMsg');
+
+            // منطق مضاعفات الكرطونة
+            let remainder = total % packSize;
+            let isPerfect = (total > 0 && remainder === 0);
+
+            if (isPerfect) {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.style.cursor = "pointer";
+                btn.innerText = `إضافة ${total / packSize} كراتين للسلة ✅`;
+                box.className = "success";
+                msg.innerText = "الكرطونة مغلقة تماماً، يمكنك الإضافة!";
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.style.cursor = "not-allowed";
+                let need = packSize - remainder;
+                btn.innerText = `خصك ${need} حبة لغلق الكرطونة`;
+                box.className = "need-more";
+                msg.innerText = total === 0 ? "عمر الكرطونة أولاً" : `المجموع ${total} غير مناسب. لازم تزيد ${need} حبة.`;
+            }
+        }
+
+        function stepC(d) {
+            ci = (ci+d+cur.colors.length)%cur.colors.length;
+            document.getElementById('curC').innerText = cur.colors[ci];
+        }
+
+        function updateStepC() {
+            document.getElementById('curC').innerText = cur.colors[ci];
+        }
+
+        function addToCart() {
+            let total = Object.values(customSizes).reduce((a,b)=>a+b, 0);
+            let dist = Object.entries(customSizes).filter(([s,q])=>q>0).map(([s,q])=>`${s}(${q})`).join(' - ');
+            
+            cart.push({
+                name: cur.name,
+                color: cur.colors[ci],
+                size: dist,
+                pack: total,
+                qty: total / packSize, // عدد الكراتين
+                price: cur.price,
+                totalPrice: cur.price * total
+            });
+
+            localStorage.setItem('temp_cart', JSON.stringify(cart));
+            updateUI(); closeM();
+        }
+
+        function updateUI() {
+            if(cart.length > 0) {
+                document.getElementById('cartBar').style.display='flex';
+                document.getElementById('cCount').innerText = cart.length;
+            }
+        }
+        function closeM() { document.getElementById('pMod').style.display = 'none'; }
+    </script>
+</body>
+</html>

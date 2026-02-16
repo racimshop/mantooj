@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تأكيد طلبية الجملة</title>
+    <style>
+        :root { --p: #1e293b; --g: #059669; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 15px; margin:0; }
+        .box { max-width: 500px; margin: 20px auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid #eee; border-radius: 12px; margin-top: 10px; box-sizing: border-box; }
+        .btn { background: var(--g); color: white; border: none; width: 100%; padding: 18px; border-radius: 15px; font-weight: bold; cursor: pointer; font-size: 18px; margin-top: 20px; }
+        .item-sum { border-bottom: 1px solid #eee; padding: 10px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="box" id="f">
+        <h2 style="margin-top:0">تأكيد طلبيتك 🛒</h2>
+        <div id="sum" style="background:#f1f5f9; padding:15px; border-radius:12px; margin-bottom:15px;"></div>
+        
+        <input type="text" id="n" placeholder="الاسم واللقب">
+        <input type="tel" id="h" placeholder="رقم الهاتف">
+        <select id="v">
+            <option value="">إختر الولاية</option>
+            <script>
+                const ws = ["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","ب.ب.مختار","أولاد جلال","بني عباس","إن صالح","إن قزام","تقرت","جانت","المغير","المنيعة"];
+                ws.forEach((x, i) => document.write(`<option value="${x}">${i+1} - ${x}</option>`));
+            </script>
+        </select>
+        <textarea id="a" placeholder="العنوان الدقيق (البلدية/الحي)"></textarea>
+        
+        <button class="btn" onclick="send()">إرسال الطلب الآن ✅</button>
+    </div>
+
+    <div class="box" id="ok" style="display:none; text-align:center; padding:50px 20px;">
+        <h1 style="color:var(--g); font-size:40px;">✅</h1>
+        <h2 style="color:var(--g)">تم استلام طلبك بنجاح!</h2>
+        <p style="font-size:18px;">سنتصل بك لاحقاً لتأكيد التفاصيل.</p>
+        <button onclick="location.href='index.html'" style="background:var(--p); color:white; border:none; padding:12px 25px; border-radius:10px; cursor:pointer;">العودة للمتجر</button>
+    </div>
+
+    <script>
+        let cart = JSON.parse(localStorage.getItem('temp_cart')) || [];
+        window.onload = () => {
+            let total = 0;
+            if(cart.length === 0) location.href = 'index.html';
+            document.getElementById('sum').innerHTML = cart.map(i => {
+                total += i.totalPrice;
+                return `<div class="item-sum"><b>${i.name}</b><br>${i.size} | ${i.pack} حبة <br><b>${i.totalPrice} دج</b></div>`;
+            }).join('') + `<div style="padding-top:10px; font-weight:bold; font-size:18px;">المجموع: ${total} دج</div>`;
+        };
+
+        function send() {
+            const n = document.getElementById('n').value, h = document.getElementById('h').value, v = document.getElementById('v').value;
+            if(!n || !h || !v) return alert("عمر معلوماتك الأساسية!");
+            
+            let ords = JSON.parse(localStorage.getItem('ach_orders')) || [];
+            ords.push({ 
+                user: n, phone: h, city: v, address: document.getElementById('a').value, 
+                cart: cart, 
+                total: document.getElementById('sum').innerText.split('المجموع:')[1], 
+                date: new Date().toLocaleString() 
+            });
+            
+            localStorage.setItem('ach_orders', JSON.stringify(ords));
+            localStorage.removeItem('temp_cart');
+            document.getElementById('f').style.display = 'none';
+            document.getElementById('ok').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
